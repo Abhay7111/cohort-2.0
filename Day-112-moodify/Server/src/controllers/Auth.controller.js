@@ -1,4 +1,5 @@
 const userModel = require('../models/user.model');
+const blacklistModel = require('../models/blacklist.model')
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 
@@ -99,8 +100,23 @@ async function getme(req, res) {
     })
 }
 
+async function logoutUser(req, res){
+    const token = req.cookies.token
+
+    res.clearCookie("token")
+
+    await blacklistModel.create({
+        token
+    })
+
+    res.status(201).json({
+        message: "logout successfully"
+    })
+}
+
 module.exports = {
     registerUser,
     loginUser,
-    getme
+    getme,
+    logoutUser
 }

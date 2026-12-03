@@ -45,11 +45,52 @@ async function registerUser(req, res) {
     
 }
 
+async function loginUser(req, res){
+    const {username, email, password} = req.body;
+
+    const isUserExist = await userModel.findOne({
+        $or: [
+            {username},
+            {email}
+        ]
+    })
+
+    if(!isUserExist){
+        return res.status(400).json({
+            message: "Invalid credentials"
+        })
+    }
+
+    const isPasswordCurrect = await bcrypt.compare(password, isUserExist.password)
+
+    if(!isPasswordCurrect) {
+        return res.status(400).json({
+            message: "Invalid credentials"
+        })
+    }
+
+    const token = jwt.sign({
+        id: isUserExist._id,
+        username: isUserExist.username
+    },
+    process.env.JWT_SECRET,
+    {expiresIn: '2D'}
+)
+
+    res.cookie('token', token);
+
+    res.status(200).json({
+        message: "user loggedin successfully",
+        username
+    })
+}
+
 function getme(req, res) {
     res.send("hello")
 }
 
 module.exports = {
     registerUser,
+    loginUser,
     getme
 }

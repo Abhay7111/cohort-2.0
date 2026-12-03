@@ -53,7 +53,7 @@ async function loginUser(req, res){
             {username},
             {email}
         ]
-    })
+    }).select("+password")
 
     if(!isUserExist){
         return res.status(400).json({
@@ -85,8 +85,18 @@ async function loginUser(req, res){
     })
 }
 
-function getme(req, res) {
-    res.send("hello")
+async function getme(req, res) {
+    const userId = req.user.id
+
+    let user = await userModel.findById(userId).select('-password');
+
+    res.status(200).json({
+        user:{
+            id: user.id,
+            username: user.username,
+            email: user.email
+        }
+    })
 }
 
 module.exports = {

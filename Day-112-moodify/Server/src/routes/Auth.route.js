@@ -1,10 +1,11 @@
 const { Router } = require('express');
-const controller = require('../controllers/Auth.controller')
+const controller = require('../controllers/Auth.controller');
+const authUser = require('../middleware/auth.middleware');
 
 const authRouter = Router()
 
 authRouter.post('/register', controller.registerUser)
 authRouter.post('/login', controller.loginUser)
-authRouter.get('/get', controller.getme)
+authRouter.get('/getme', authUser, controller.getme)
 
 module.exports = authRouter

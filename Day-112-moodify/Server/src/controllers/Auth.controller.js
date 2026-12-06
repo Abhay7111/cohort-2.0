@@ -2,6 +2,9 @@ const userModel = require('../models/user.model');
 const blacklistModel = require('../models/blacklist.model')
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const redis = require('../config/cache')
+
+const expiresin = 2;
 
 async function registerUser(req, res) {
     const {username, email, password} = req.body
@@ -32,7 +35,7 @@ async function registerUser(req, res) {
         username: user.username
     },
     process.env.JWT_SECRET,
-    {expiresIn: '2d'})
+    {expiresIn: `${expiresin}d`})
 
     res.cookie('token', token)
 
@@ -75,7 +78,7 @@ async function loginUser(req, res){
         username: isUserExist.username
     },
     process.env.JWT_SECRET,
-    {expiresIn: '2D'}
+    {expiresIn: `${expiresin}d`}
 )
 
     res.cookie('token', token);
@@ -105,9 +108,7 @@ async function logoutUser(req, res){
 
     res.clearCookie("token")
 
-    await blacklistModel.create({
-        token
-    })
+    redis.set(token, Date.now().toString(), "EX",60*60*24*expiresin)
 
     res.status(201).json({
         message: "logout successfully"

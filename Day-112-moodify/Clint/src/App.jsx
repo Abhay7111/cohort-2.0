@@ -1,11 +1,12 @@
-import { FaceExpressionDetector } from './features/Expression/Component/fileExpression'
-import './App.css'
+import {RouterProvider} from "react-router"
+import { router } from './app.routes'
+import { AuthProvider } from './features/Auth/auth.context'
 
 function App() {
   return (
-    <div>
-      <FaceExpressionDetector/>
-    </div>
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider> 
   )
 }
 

@@ -20,11 +20,8 @@
   --serif: 'Playfair Display', Georgia, serif;
 }
 
-* {
-  box-sizing: border-box;
-}
 
-body {
+.moodify {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
@@ -34,10 +31,10 @@ body {
     #f7f5f2;
 }
 
-body,
 button,
 a {
   font-family: 'DM Sans', 'Segoe UI', sans-serif;
+  font-size: 16px;
 }
 
 button,

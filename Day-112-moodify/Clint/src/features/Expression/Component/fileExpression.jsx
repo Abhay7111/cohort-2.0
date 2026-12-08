@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { detectFace, songRecommendations } from "../Utils/Util";
+import './index.css'
+import './App.css'
 
 function classifyExpression(scores) {
   const smile = ((scores.mouthSmileLeft ?? 0) + (scores.mouthSmileRight ?? 0)) / 2;
@@ -66,8 +68,6 @@ function stopFaceDetection({
     landmarkerRef.current = null;
   }
 }
-
-
 
 
 const expressionEmojis = {

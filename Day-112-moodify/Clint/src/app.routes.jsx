@@ -3,10 +3,10 @@ import Login from "./features/Auth/pages/login"
 import Register from "./features/Auth/pages/register"
 import { FaceExpressionDetector } from "./features/Expression/Component/fileExpression"
 import Protected from "./features/Auth/components/Protected"
+import Home from "./features/home/pages/Home"
 
 export const router = createBrowserRouter([
-    {path: '/', element: <Protected><h1>Hello World</h1></Protected>},
-    {path: '/detect', element: <FaceExpressionDetector/>},
+    {path: '/', element: <Protected><Home/></Protected>},
     {path: '/login', element: <Login/>},
     {path: '/register', element: <Register/>},
 ])

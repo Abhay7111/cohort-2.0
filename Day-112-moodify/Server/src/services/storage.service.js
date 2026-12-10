@@ -10,6 +10,7 @@ async function uploadFile({buffer, filename, folder = ""}) {
         fileName: filename,
         folder
     })
+    return file
 }
 
 module.exports = { uploadFile }

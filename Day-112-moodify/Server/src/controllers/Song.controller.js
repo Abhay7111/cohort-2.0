@@ -1,39 +1,58 @@
-const songModel = require("../models/Song.model")
+const songModel = require("../models/song.model")
 const storageService = require("../services/storage.service")
 const id3 = require("node-id3")
 
 async function uploadSongController(req, res) {
-    const songBuffer = req.file.buffer
-    const {mood} = req.body
-    const file = id3.read(songBuffer)
-
-    if (!file.image?.imageBuffer) {
-        return res.status(400).json({ message: "Song file has no embedded cover art" })
+    const songUpload = req.files?.song?.[0]
+    if (!songUpload) {
+        return res.status(400).json({ message: "A song file is required" })
     }
 
+    const metadata = id3.read(songUpload.buffer) || {}
+    const title = req.body.title?.trim() || metadata.title?.trim()
+    const artist = req.body.artist?.trim() || metadata.artist?.trim()
+    const mood = req.body.mood
+    const posterUpload = req.files?.poster?.[0]
+    const posterBuffer = posterUpload?.buffer || metadata.image?.imageBuffer
+
+    if (!title || !artist) {
+        return res.status(400).json({ message: "Song title and artist are required when missing from ID3 tags" })
+    }
+
+    if (!posterBuffer) {
+        return res.status(400).json({ message: "Upload a poster or use a song with embedded cover art" })
+    }
+
+    if (!["neutral", "sad", "happy", "surprised"].includes(mood)) {
+        return res.status(400).json({ message: "Choose a valid mood" })
+    }
+
+    const safeTitle = title.replace(/[\\/:*?"<>|]/g, "-")
+    const posterExtension = (posterUpload?.mimetype.split("/")[1] || metadata.image?.mime?.split("/")[1] || "jpeg")
+        .replace("jpeg", "jpg")
     const [songFile, posterFile] = await Promise.all([
         storageService.uploadFile({
-        buffer: songBuffer,
-        filename: file.title + ".mp3",
-        folder: "/cohort-2/moodyfy/songs"
-    }),
-    storageService.uploadFile({
-        buffer: file.image.imageBuffer,
-        filename: file.title + ".jpeg",
-        folder: "/cohort-2/moodyfy/posters"
-    })
+            buffer: songUpload.buffer,
+            filename: `${safeTitle}.mp3`,
+            folder: "/cohort-2/moodyfy/songs"
+        }),
+        storageService.uploadFile({
+            buffer: posterBuffer,
+            filename: `${safeTitle}.${posterExtension}`,
+            folder: "/cohort-2/moodyfy/posters"
+        })
     ])
 
     const song = await songModel.create({
-        title: file.title,
+        title,
+        artist,
         url: songFile.url,
         posterUrl: posterFile.url,
-        mood: mood
+        mood
     })
 
-    console.log(file)
     res.status(201).json({
-        message: "song created sucessfully",
+        message: "Song created successfully",
         song
     })
 }
@@ -42,11 +61,12 @@ async function uploadSongController(req, res) {
 async function getSongwithMood(req, res) {
     const { mood } = req.query
 
-    const songMood = await songModel.findOne({mood})
+    const songs = await songModel.find({mood}).sort({createdAt: -1})
 
     res.status(200).json({
-        message:"song fetched successfully with mood query",
-        song: songMood
+        message: "songs fetched successfully with mood query",
+        songs,
+        song: songs[0] ?? null
     })
 
 }

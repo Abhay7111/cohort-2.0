@@ -1,3 +1,4 @@
+import '../../../globle/form.scss'
 import FormGroup from '../components/FormGroup'
 import {Link} from "react-router"
 import { useAuth } from '../hooks/useAuth' 
@@ -26,7 +27,7 @@ function Register() {
     }
 
   return (
-    <main>
+    <main className="auth-page">
       <h1>Register</h1>
       <form onSubmit={handelSubmit}>
         <FormGroup 

@@ -22,9 +22,31 @@
 
 
 .moodify {
+  box-sizing: border-box;
+  width: min(1120px, calc(100% - 48px));
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  margin-inline: auto;
+  padding-bottom: 160px;
+  background: transparent;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
   background:
     radial-gradient(ellipse at 12% 0%, rgba(234, 219, 250, 0.62), transparent 34rem),
     radial-gradient(ellipse at 94% 40%, rgba(255, 236, 214, 0.58), transparent 28rem),

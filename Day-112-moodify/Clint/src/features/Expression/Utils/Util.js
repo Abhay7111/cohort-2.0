@@ -125,6 +125,7 @@ export async function detectFace({status, setStatus, setCaptureCountdown, mounte
           });
           setStatus("Captured");
           setIsSongsOpen(true);
+          return capturedExpression;
         } catch (err) {
           stopFaceDetection({
             video: videoRef.current,

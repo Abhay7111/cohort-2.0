@@ -85,7 +85,11 @@ async function loginUser(req, res){
 
     res.status(200).json({
         message: "user loggedin successfully",
-        username
+        user: {
+            id: isUserExist._id,
+            username: isUserExist.username,
+            email: isUserExist.email
+        }
     })
 }
 

@@ -1,7 +1,32 @@
 import { useEffect, useRef, useState } from "react";
-import { detectFace, songRecommendations } from "../Utils/Util";
+import { Link } from "react-router";
+import {
+  RiCameraLine,
+  RiCloseLine,
+  RiEmotionHappyLine,
+  RiEmotionNormalLine,
+  RiEmotionSadLine,
+  RiEmotionUnhappyLine,
+  RiLoader4Line,
+  RiPlayFill,
+  RiShieldCheckLine,
+  RiSparkling2Line,
+} from "@remixicon/react";
+import { detectFace } from "../Utils/Util";
+import { useSong } from "../../home/hooks/useSong";
+import UserMenu from "../../Auth/components/UserMenu";
 import './index.css'
 import './App.css'
+
+const expressionMoods = {
+  Smiling: "happy",
+  Surprised: "surprised",
+  Frowning: "sad",
+  Angry: "sad",
+  Disgusted: "sad",
+  Fearful: "sad",
+  Neutral: "neutral",
+};
 
 function classifyExpression(scores) {
   const smile = ((scores.mouthSmileLeft ?? 0) + (scores.mouthSmileRight ?? 0)) / 2;
@@ -70,15 +95,16 @@ function stopFaceDetection({
 }
 
 
-const expressionEmojis = {
-  Smiling: "☺",
-  Surprised: "✦",
-  Frowning: "☁",
-  Angry: "⚡",
-  Disgusted: "〰",
-  Fearful: "☾",
-  Neutral: "♫",
+const expressionIcons = {
+  Smiling: RiEmotionHappyLine,
+  Surprised: RiEmotionNormalLine,
+  Frowning: RiEmotionSadLine,
+  Angry: RiEmotionUnhappyLine,
+  Disgusted: RiEmotionUnhappyLine,
+  Fearful: RiEmotionSadLine,
+  Neutral: RiEmotionNormalLine,
 };
+
 
 export function FaceExpressionDetector() {
   const videoRef = useRef(null);
@@ -98,7 +124,19 @@ export function FaceExpressionDetector() {
   const [captureCountdown, setCaptureCountdown] = useState(0);
   const [moment, setMoment] = useState(null);
   const [isSongsOpen, setIsSongsOpen] = useState(false);
+  const { songs, loading: songsLoading, error: songsError, handelGetsong, playSong } = useSong();
+  const ExpressionIcon = expressionIcons[expression] ?? RiEmotionNormalLine;
+  const MomentIcon = expressionIcons[moment?.expression] ?? RiEmotionNormalLine;
 
+  useEffect(() => {
+    if (moment?.expression) {
+      handelGetsong({ mood: expressionMoods[moment.expression] ?? "neutral" });
+    }
+  }, [moment, handelGetsong]);
+
+  function handleClick() {
+    detectFace({status, setStatus, setCaptureCountdown, mountedRef, landmarkerRef, videoRef, streamRef, countdownIntervalRef, lastVideoTimeRef, getExpressionMetrics, expressionRef, smileScoreRef, setSmileScore, setExpression, rafRef, captureTimeoutRef, setMoment, stopFaceDetection, setIsSongsOpen})
+  }
   useEffect(() => {
     mountedRef.current = true;
     const video = videoRef.current;
@@ -123,8 +161,13 @@ export function FaceExpressionDetector() {
       if (event.key === "Escape") setIsSongsOpen(false);
     }
 
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", handleEscape);
-    return () => window.removeEventListener("keydown", handleEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleEscape);
+    };
   }, [isSongsOpen]);
 
   
@@ -132,17 +175,13 @@ export function FaceExpressionDetector() {
   return (
     <main className="moodify">
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Moodify home">
+        <Link className="brand" to="/" aria-label="Moodify home">
           <span className="brand-mark" aria-hidden="true">m</span>
           <span>moodify<span className="brand-period">.</span></span>
-        </a>
+        </Link>
         <div className="topbar-actions">
-          {moment && (
-            <div className="profile-summary">
-              <img src={moment.image} alt="Your captured moment" />
-              <span>Your moment</span>
-            </div>
-          )}
+          <Link className="upload-page-link" to="/songs/upload">Upload song</Link>
+          <UserMenu />
           <span className={`live-status${status === "Capturing" || status === "Captured" ? " is-ready" : ""}`}>
             <span className="status-dot" />
             {status === "Capturing"
@@ -171,13 +210,13 @@ export function FaceExpressionDetector() {
               <p className="card-kicker">MOOD CHECK</p>
               <h2>Your moment</h2>
             </div>
-            <span className="camera-icon" aria-hidden="true">◉</span>
+            <span className="camera-icon"><RiCameraLine aria-hidden="true" /></span>
           </div>
           <div className="video-frame">
             <video ref={videoRef} playsInline muted aria-label="Live camera preview" />
             {status !== "Capturing" && (
               <div className="camera-placeholder">
-                <span className="placeholder-icon" aria-hidden="true">◉</span>
+                <span className="placeholder-icon"><RiCameraLine aria-hidden="true" /></span>
                 <strong>
                   {status === "Starting"
                     ? "Warming up the camera"
@@ -201,7 +240,7 @@ export function FaceExpressionDetector() {
             {status === "Capturing" && <span className="camera-live"><span className="status-dot" /> LIVE</span>}
           </div>
           <div className="mood-readout">
-            <span className="mood-emoji" aria-hidden="true">{expressionEmojis[expression] ?? "♫"}</span>
+            <span className="mood-emoji"><ExpressionIcon aria-hidden="true" /></span>
             <div className="mood-copy">
               <span className="card-kicker">WE'RE PICKING UP</span>
               <strong>{expression}</strong>
@@ -214,7 +253,7 @@ export function FaceExpressionDetector() {
           <button
             className="detect-button"
             type="button"
-            onClick={() => {detectFace({status, setStatus, setCaptureCountdown, mountedRef, landmarkerRef, videoRef, streamRef, countdownIntervalRef, lastVideoTimeRef, getExpressionMetrics, expressionRef, smileScoreRef, setSmileScore, setExpression, rafRef, captureTimeoutRef, setMoment, stopFaceDetection, setIsSongsOpen})}}
+            onClick={() => {handleClick()}}
             disabled={status === "Starting" || status === "Capturing"}
           >
             {status === "Starting"
@@ -230,7 +269,7 @@ export function FaceExpressionDetector() {
           <div className="smile-meter" role="progressbar" aria-label="Smile score" aria-valuenow={Math.round(smileScore * 100)} aria-valuemin="0" aria-valuemax="100">
             <span style={{ width: `${Math.min(smileScore * 100, 100)}%` }} />
           </div>
-          <p className="privacy-note"><span aria-hidden="true">✦</span> Your camera stays right here on your device.</p>
+          <p className="privacy-note"><RiShieldCheckLine aria-hidden="true" /> Your camera stays right here on your device.</p>
         </section>
 
       </div>
@@ -243,7 +282,7 @@ export function FaceExpressionDetector() {
           />
           <div className="moment-details">
             <p className="card-kicker">YOUR MOMENT · {moment.time}</p>
-            <h2>{expressionEmojis[moment.expression] ?? "♫"} {moment.expression}</h2>
+            <h2><MomentIcon aria-hidden="true" /> {moment.expression}</h2>
             <p>
               Smile score: <strong>{Math.round(moment.smileScore * 100)}%</strong>
             </p>
@@ -252,12 +291,12 @@ export function FaceExpressionDetector() {
               type="button"
               onClick={() => setIsSongsOpen(true)}
             >
-              Open these songs
+              Open song match
             </button>
           </div>
         </section>
       )}
-      <footer className="page-footer"><span>MADE FOR THE FEELINGS BETWEEN THE NOTES</span><span>MOODIFY <span className="brand-period">✳</span> 2026</span></footer>
+      <footer className="page-footer"><span>MADE FOR THE FEELINGS BETWEEN THE NOTES</span><span>MOODIFY <RiSparkling2Line aria-hidden="true" /> 2026</span></footer>
       {isSongsOpen && moment && (
         <div
           className="songs-modal-backdrop"
@@ -273,16 +312,17 @@ export function FaceExpressionDetector() {
           >
             <div className="songs-modal-heading">
               <div>
-                <p className="card-kicker">A SOUNDTRACK FOR YOUR MOMENT</p>
-                <h2 id="songs-modal-title">Songs for {moment.expression}</h2>
+                <p className="card-kicker">A TRACK MATCHED TO YOUR MOOD</p>
+                <h2 id="songs-modal-title">Music for {moment.expression}</h2>
               </div>
               <button
                 className="modal-close-button"
                 type="button"
                 aria-label="Close song recommendations"
                 onClick={() => setIsSongsOpen(false)}
+                autoFocus
               >
-                &times;
+                <RiCloseLine aria-hidden="true" />
               </button>
             </div>
             <div className="modal-moment-summary">
@@ -290,29 +330,46 @@ export function FaceExpressionDetector() {
               <span>
                 Captured at {moment.time} · {Math.round(moment.smileScore * 100)}% smile
               </span>
+              <strong className="song-count">
+                {songsLoading ? "Finding tracks…" : `${songs.length} ${songs.length === 1 ? "track" : "tracks"} matched`}
+              </strong>
             </div>
-            <div className="song-list modal-song-list">
-              {(songRecommendations[moment.expression] ?? songRecommendations.Neutral).map((song, index) => {
-                const searchQuery = encodeURIComponent(`${song.title} ${song.artist}`);
-
-                return (
-                  <a
-                    key={`${song.title}-${song.artist}`}
-                    href={`https://www.youtube.com/results?search_query=${searchQuery}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="song-row"
-                    aria-label={`Listen to ${song.title} by ${song.artist} on YouTube`}
-                  >
-                    <span className="song-number">{String(index + 1).padStart(2, "0")}</span>
+            <div className="song-list modal-song-list" aria-busy={songsLoading}>
+              {songsLoading ? (
+                <div className="song-loading-state" role="status">
+                  <RiLoader4Line aria-hidden="true" />
+                  <span>Finding music for your {moment.expression.toLowerCase()} mood…</span>
+                </div>
+              ) : songsError ? (
+                <p className="song-message" role="status">{songsError}</p>
+              ) : songs.length ? (
+                songs.map((matchedSong, index) => (
+                  <article className="song-row recommended-song" key={matchedSong._id || matchedSong.url}>
+                    <span className="recommendation-number">{String(index + 1).padStart(2, "0")}</span>
+                    {matchedSong.posterUrl ? (
+                      <img className="recommendation-art" src={matchedSong.posterUrl} alt="" />
+                    ) : (
+                      <span className="recommendation-art recommendation-art-empty" aria-hidden="true">
+                        <RiEmotionNormalLine />
+                      </span>
+                    )}
                     <span className="song-info">
-                      <strong>{song.title}</strong>
-                      <span>{song.artist}</span>
+                      <strong>{matchedSong.title}</strong>
+                      <span>{matchedSong.artist || "Unknown artist"}</span>
                     </span>
-                    <span className="play-button" aria-hidden="true">▶</span>
-                  </a>
-                );
-              })}
+                    <button
+                      className="play-button recommendation-play"
+                      type="button"
+                      onClick={() => playSong(matchedSong)}
+                      aria-label={`Play ${matchedSong.title}`}
+                    >
+                      <RiPlayFill aria-hidden="true" />
+                    </button>
+                  </article>
+                ))
+              ) : (
+                <p className="song-message">No matching song was found. Try another mood check.</p>
+              )}
             </div>
           </section>
         </div>

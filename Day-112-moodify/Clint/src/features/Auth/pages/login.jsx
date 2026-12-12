@@ -29,7 +29,7 @@ function Login() {
     }
 
   return (
-    <main>
+    <main className="auth-page">
         <h1>Login</h1>
         <form onSubmit={handelSubmit}>
             <FormGroup
